@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WorldPreview } from "@/types/world";
-import type { Glimpse } from "@/lib/universe/types";
+import type { SurvivingTrace } from "@/lib/universe/types";
 import { UniverseEngine } from "@/lib/universe/engine";
+import { ImmersiveArchive } from "./immersive/ImmersiveArchive";
 
-const FADE_MS = 1400;
-const STILLNESS_MS = 700;
+const FADE_MS = 900;
+const PULSE_MS = 12_000;
 
 export function LivingWorld({ world }: { world: WorldPreview }) {
   const engineRef = useRef<UniverseEngine | null>(null);
@@ -15,101 +16,49 @@ export function LivingWorld({ world }: { world: WorldPreview }) {
   }
   const engine = engineRef.current;
 
-  const [glimpse, setGlimpse] = useState<Glimpse | null>(null);
+  const [trace, setTrace] = useState<SurvivingTrace | null>(null);
   const [visible, setVisible] = useState(false);
-  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
-    const g = engine.arrive();
-    setGlimpse(g);
-    const t = setTimeout(() => setVisible(true), STILLNESS_MS);
-    return () => clearTimeout(t);
+    const t = engine.arrive();
+    setTrace(t);
+    const id = setTimeout(() => setVisible(true), 80);
+    return () => clearTimeout(id);
   }, [engine]);
 
   useEffect(() => {
-    const interval = setInterval(() => engine.pulse(), 45_000);
+    const interval = setInterval(() => {
+      const artifactId = trace?.evidence?.id;
+      engine.pulse();
+      const refreshed = engine.refreshIfViewing(artifactId);
+      if (refreshed?.evidence) {
+        setTrace(refreshed);
+      }
+    }, PULSE_MS);
     return () => clearInterval(interval);
-  }, [engine]);
+  }, [engine, trace?.evidence?.id]);
 
-  const follow = useCallback(
-    (token: string) => {
-      if (moving) return;
-      setMoving(true);
+  const open = useCallback(
+    (artifactId: string) => {
       setVisible(false);
-
       setTimeout(() => {
-        const next = engine.stumble(token);
-        setGlimpse(next);
-        setTimeout(() => {
-          setVisible(true);
-          setMoving(false);
-        }, STILLNESS_MS);
+        setTrace(engine.openArtifact(artifactId));
+        setVisible(true);
       }, FADE_MS);
     },
-    [engine, moving]
+    [engine]
   );
 
-  if (!glimpse) return <div className="trace-void" />;
+  if (!trace) {
+    return <div className="immersive-archive immersive-archive--boot" />;
+  }
 
   return (
-    <div className="trace-void">
-      <div className="trace-grain" aria-hidden />
-      <div className="trace-vignette" aria-hidden />
-
-      <main
-        className={`trace-space ${visible ? "trace-space--visible" : ""}${
-          glimpse.silent && !glimpse.evidence ? " trace-space--empty" : ""
-        }`}
-      >
-        {glimpse.evidence && (
-          <article
-            className={`trace-artifact trace-artifact--${glimpse.evidence.kind}`}
-          >
-            {glimpse.evidence.lines.map((line, i) => (
-              <p key={`${glimpse.evidence!.id}-${i}`} className="trace-line">
-                {line}
-              </p>
-            ))}
-          </article>
-        )}
-
-        {glimpse.seam && (
-          <article
-            className={`trace-artifact trace-artifact--${glimpse.seam.kind} trace-artifact--seam`}
-          >
-            {glimpse.seam.lines.map((line, i) => (
-              <p key={`${glimpse.seam!.id}-${i}`} className="trace-line">
-                {line}
-              </p>
-            ))}
-          </article>
-        )}
-
-        {glimpse.leaks && glimpse.leaks.length > 0 && (
-          <div className="trace-overlap">
-            {glimpse.leaks.map((title) => (
-              <span key={title} className="trace-overlap-item">
-                {title}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {glimpse.implication && (
-          <p className="trace-implication">{glimpse.implication}</p>
-        )}
-
-        {glimpse.trace && (
-          <button
-            type="button"
-            className="trace-ref"
-            onClick={() => follow(glimpse.trace!.token)}
-            disabled={moving}
-          >
-            {glimpse.trace.label}
-          </button>
-        )}
-      </main>
-    </div>
+    <ImmersiveArchive
+      engine={engine}
+      trace={trace}
+      visible={visible}
+      onOpen={open}
+    />
   );
 }

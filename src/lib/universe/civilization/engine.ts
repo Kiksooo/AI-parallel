@@ -1,9 +1,9 @@
 import type { WorldPreview } from "@/types/world";
 import type { EntityGraph } from "@/lib/entity-graph/types";
 import { WorldSimulation } from "@/lib/entity-graph/world-simulation";
-import { buildMemory, layersBeneath, type CivilizationMemory } from "./memory";
+import { layersBeneath, type CivilizationMemory } from "./memory";
 import { processTick } from "./process-tick";
-import type { CivilizationRuntime, SurfaceSymptom } from "./types";
+import type { CivilizationRuntime, CivilizationProcesses, SurfaceSymptom } from "./types";
 import {
   CIV_STORAGE_KEY,
   MAX_CATCHUP,
@@ -12,18 +12,35 @@ import {
   freshProcesses,
 } from "./types";
 import { compilePresence, type WorldPresence } from "@/lib/universe/emergence";
+import { emergeTick } from "@/lib/universe/emergence/emerge";
+import { applyEntityDrift } from "@/lib/universe/emergence/resolve";
+import {
+  type EmergenceState,
+  freshEmergence,
+  loadEmergence,
+  saveEmergence,
+} from "@/lib/universe/emergence/state";
 import { observePresence } from "@/lib/universe/wonder/observe";
-import { simulateCivilization } from "@/lib/universe/history/simulate";
 import type { MysteryVault } from "@/lib/universe/mystery/types";
-import { weaveMysteries } from "@/lib/universe/mystery/weave";
 import { worldKey } from "@/lib/universe/living/persist";
+import type { CulturalMaterialLanguage } from "@/lib/universe/visual-language";
+import type { PreservationProfile } from "@/lib/universe/preservation";
+import {
+  UniverseCompiler,
+  type CompiledUniverse,
+} from "@/lib/universe/compiler";
+import { tickField, type WorldField } from "@/lib/universe/systems";
 
 export class CivilizationEngine {
   readonly world: WorldPreview;
+  readonly universe: CompiledUniverse;
   readonly sim: WorldSimulation;
   readonly memory: CivilizationMemory;
   readonly mystery: MysteryVault;
   readonly presence: WorldPresence;
+  readonly material: CulturalMaterialLanguage;
+  readonly preservation: PreservationProfile;
+  readonly emergence: EmergenceState;
   runtime: CivilizationRuntime;
   private rng: number;
   private tokenMap = new Map<string, string>();
@@ -32,13 +49,19 @@ export class CivilizationEngine {
   constructor(world: WorldPreview) {
     this.world = world;
     const key = worldKey(world);
-    const { graph, chronicle } = simulateCivilization(world);
-    this.mystery = weaveMysteries(graph, world, chronicle.seed);
+    this.universe = UniverseCompiler.compile(world);
+    const { graph, chronicle, memory, mystery, material, preservation } =
+      this.universe;
 
+    this.mystery = mystery;
     this.sim = new WorldSimulation(world);
     this.sim.graph = graph;
-    this.memory = buildMemory(chronicle);
-    this.presence = compilePresence(world, graph, this.memory);
+    this.memory = memory;
+    this.material = material;
+    this.preservation = preservation;
+    this.presence = compilePresence(this.universe);
+    this.emergence = loadEmergence(key) ?? freshEmergence(key);
+    applyEntityDrift(graph, this.emergence);
 
     const saved = loadRuntime(key);
     this.rng = saved?.simTick ?? chronicle.seed;
@@ -50,6 +73,7 @@ export class CivilizationEngine {
       processes: freshProcesses(),
       symptoms: [],
       focusId: null,
+      focusArtifactId: null,
       stumbled: [],
     };
 
@@ -73,6 +97,10 @@ export class CivilizationEngine {
     this.runtime.simTick += 1;
     this.runtime.lastTickAt = Date.now();
 
+    this.universe.field.year = this.world.year;
+    tickField(this.universe.field);
+    syncProcessesFromField(this.runtime.processes, this.universe.field);
+
     const batch = processTick(
       this.runtime.simTick,
       this.runtime.processes,
@@ -81,10 +109,15 @@ export class CivilizationEngine {
       () => this.privateRand()
     );
 
+    emergeTick(this, this.emergence, () => this.privateRand());
+
     this.runtime.symptoms.push(...batch);
     this.runtime.symptoms = this.runtime.symptoms.slice(-MAX_SYMPTOMS);
 
-    if (!silent) this.persist();
+    if (!silent) {
+      this.persist();
+      saveEmergence(this.emergence);
+    }
     return batch;
   }
 
@@ -102,6 +135,13 @@ export class CivilizationEngine {
       this.runtime.stumbled.push(entityId);
     }
     this.sim.advance(entityId);
+    this.persist();
+  }
+
+  focusArtifact(artifactId: string): void {
+    this.runtime.focusArtifactId = artifactId;
+    const art = this.presence.artifacts[artifactId];
+    if (art) this.runtime.focusId = art.anchorEntityId;
     this.persist();
   }
 
@@ -145,6 +185,7 @@ function loadRuntime(key: string): CivilizationRuntime | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CivilizationRuntime;
     if (parsed.worldKey !== key) return null;
+    if (parsed.focusArtifactId === undefined) parsed.focusArtifactId = null;
     return parsed;
   } catch {
     return null;
@@ -154,4 +195,18 @@ function loadRuntime(key: string): CivilizationRuntime | null {
 export function clearCivilizationState(): void {
   if (typeof window === "undefined") return;
   sessionStorage.removeItem(CIV_STORAGE_KEY);
+}
+
+/** Bridge live system signals into the legacy process scalars the symptom emitter reads. */
+function syncProcessesFromField(
+  processes: CivilizationProcesses,
+  field: WorldField
+): void {
+  const s = field.signals;
+  processes.geological.strain = s.strain ?? processes.geological.strain;
+  processes.biological.drift = s.fertility ?? processes.biological.drift;
+  processes.cultural.divergence = s.inscription ?? processes.cultural.divergence;
+  processes.political.pressure = s.concentration ?? processes.political.pressure;
+  processes.political.tradeFlux = s.exchange ?? processes.political.tradeFlux;
+  processes.political.reaction = s.authority ?? processes.political.reaction;
 }

@@ -206,16 +206,7 @@ function materializeScars(
     }
   });
 
-  if (!entities["place/station-0"]) {
-    entities["place/station-0"] = {
-      id: "place/station-0",
-      type: "place",
-      title: "Kestrel Station",
-      summary: chronicle.scars.find((s) => s.type === "ancient_satellite")?.summary ?? "Ancient orbital ruin.",
-      attributes: { status: "Abandoned" },
-      related: [],
-    };
-  }
+  /* scars only — no authored stations */
 }
 
 function scarEntityId(scar: Scar, i: number): string {
@@ -249,97 +240,13 @@ function scarTypeToEntity(scar: Scar): EntityType {
 }
 
 function materializeModernExtras(
-  world: WorldPreview,
+  _world: WorldPreview,
   entities: Record<string, Entity>,
   chronicle: CivilizationChronicle
 ): void {
-  world.headlines.forEach((h, i) => {
-    const scandalId = `scandal/${i}`;
-    if (!entities[scandalId]) {
-      entities[scandalId] = {
-        id: scandalId,
-        type: "scandal",
-        title: `Fallout: ${h.title}`,
-        summary: h.summary.slice(0, 160),
-        attributes: { year: String(chronicle.presentYear) },
-        related: [],
-      };
-    }
-    if (entities[`news/${i}`]) {
-      linkEntities(
-        { rootId: "world", entities } as EntityGraph,
-        `news/${i}`,
-        scandalId,
-        "sparked",
-        "stemmed from"
-      );
-    }
-  });
-
-  world.timeline.forEach((t, i) => {
-    const id = `event/${i}`;
-    if (!entities[id]) {
-      entities[id] = {
-        id,
-        type: "event",
-        title: t.year,
-        summary: t.event,
-        attributes: { era: t.year },
-        related: [],
-      };
-    }
-  });
-
-  world.books.forEach((b, i) => {
-    entities[`book/${i}`] = {
-      id: `book/${i}`,
-      type: "book",
-      title: b.title,
-      summary: b.synopsis,
-      attributes: { author: b.author },
-      related: [],
-    };
-  });
-
-  world.movies.forEach((m, i) => {
-    entities[`movie/${i}`] = {
-      id: `movie/${i}`,
-      type: "movie",
-      title: m.title,
-      summary: m.synopsis,
-      attributes: { format: m.format },
-      related: [],
-    };
-  });
-
-  world.memes.forEach((m, i) => {
-    entities[`meme/${i}`] = {
-      id: `meme/${i}`,
-      type: "meme",
-      title: m.title,
-      summary: m.description,
-      attributes: {},
-      related: [],
-    };
-  });
-
-  entities["election/national"] = {
-    id: "election/national",
-    type: "election",
-    title: `National Election ${world.year}`,
-    summary: world.government.slice(0, 160),
-    attributes: { year: String(world.year) },
-    related: [],
-  };
-
-  entities["sport/season"] = {
-    id: "sport/season",
-    type: "sport",
-    title: "National Championship Season",
-    summary: world.culture.slice(0, 140),
-    attributes: {},
-    related: [],
-  };
+  void chronicle;
+  void entities;
+  /* Present surface comes only from projected symptoms — never authored here. */
 }
 
 function linkAncestry(

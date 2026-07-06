@@ -1,16 +1,20 @@
 import type { Evidence } from "@/lib/universe/evidence";
 
-/**
- * UI-safe. Intersection only — never generation.
- */
-
-export interface Glimpse {
+export interface SurvivingTrace {
   key: string;
   evidence: Evidence | null;
+  seam?: Evidence;
+  silent: boolean;
+  revision?: number;
+}
+
+/** @internal */
+export interface Glimpse {
+  key: string;
+  evidence: import("@/lib/universe/evidence").Evidence | null;
   leaks?: string[];
   implication?: string;
   trace?: { token: string; label: string };
   silent: boolean;
-  /** A second trace that quietly disagrees — no announcement */
-  seam?: Evidence;
+  seam?: import("@/lib/universe/evidence").Evidence;
 }

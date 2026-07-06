@@ -1,23 +1,22 @@
 import type { WorldPreview } from "@/types/world";
 import type { EntityGraph } from "@/lib/entity-graph/types";
-import { simulateCivilization } from "@/lib/universe/history/simulate";
-import { weaveMysteries } from "@/lib/universe/mystery";
+import { UniverseCompiler } from "@/lib/universe/compiler";
 import type { MysteryVault } from "@/lib/universe/mystery/types";
+import type { WorldField } from "@/lib/universe/systems";
 
 export interface BuiltUniverse {
   graph: EntityGraph;
   mystery: MysteryVault;
+  field: WorldField;
 }
 
 /**
- * Another reality — older than its records, never fully knowable.
- *
- *   History grows (internal) → Mystery woven → Explorer arrives
- *
- * The explorer receives fragments, not answers.
+ * Another reality — compiled fully before anyone arrives.
  */
 export function buildUniverse(world: WorldPreview): BuiltUniverse {
-  const { graph, chronicle } = simulateCivilization(world);
-  const mystery = weaveMysteries(graph, world, chronicle.seed);
-  return { graph, mystery };
+  const compiled = UniverseCompiler.compile(world);
+  return { graph: compiled.graph, mystery: compiled.mystery, field: compiled.field };
 }
+
+export { UniverseCompiler } from "@/lib/universe/compiler";
+export type { CompiledUniverse } from "@/lib/universe/compiler";

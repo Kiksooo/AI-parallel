@@ -92,6 +92,7 @@ export interface CivilizationChronicle {
 }
 
 export interface SimulatedUniverse {
+  field: import("@/lib/universe/systems").WorldField;
   graph: import("@/lib/entity-graph/types").EntityGraph;
   chronicle: CivilizationChronicle;
   lineage: import("./lineage").LineageStore;

@@ -1,3 +1,5 @@
+import type { ArtifactMedium } from "@/lib/universe/artifacts/types";
+
 export type EvidenceKind =
   | "receipt"
   | "road_sign"
@@ -19,7 +21,11 @@ export type EvidenceKind =
 export interface Evidence {
   id: string;
   kind: EvidenceKind;
+  medium: ArtifactMedium;
+  fields: Record<string, string>;
   lines: string[];
+  image?: string;
+  artifactRefs: string[];
 }
 
 export const KIND_LABEL: Record<EvidenceKind, string> = {

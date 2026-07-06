@@ -25,3 +25,9 @@ export function clearWitnessed(): void {
   if (typeof window === "undefined") return;
   sessionStorage.removeItem(PRESENCE_WITNESS_KEY);
 }
+
+export function witnessArtifact(worldKey: string, artifactId: string): void {
+  const witnessed = loadWitnessed(worldKey);
+  witnessed.add(artifactId);
+  saveWitnessed(worldKey, witnessed);
+}

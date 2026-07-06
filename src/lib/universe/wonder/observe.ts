@@ -1,5 +1,8 @@
 import type { CivilizationEngine } from "@/lib/universe/civilization/engine";
 import type { Glimpse } from "@/lib/universe/types";
+import { linesToFields } from "@/lib/universe/artifacts/fields";
+import type { ArtifactMedium } from "@/lib/universe/artifacts/types";
+import type { Evidence, EvidenceKind } from "@/lib/universe/evidence/types";
 import { intersect, toGlimpse } from "@/lib/universe/emergence";
 import { loadWitnessed, saveWitnessed } from "@/lib/universe/emergence/witness";
 import {
@@ -12,7 +15,7 @@ import {
 import { worldKey } from "@/lib/universe/living/persist";
 
 export function observePresence(engine: CivilizationEngine): Glimpse {
-  const { runtime, graph, presence } = engine;
+  const { runtime, presence } = engine;
   const key = worldKey(engine.world);
   const witnessed = loadWitnessed(key);
   const rng = () => engine.rand();
@@ -21,12 +24,11 @@ export function observePresence(engine: CivilizationEngine): Glimpse {
 
   const hit = intersect(
     presence,
-    graph,
-    runtime.focusId,
+    runtime.focusArtifactId,
     witnessed,
     runtime.simTick,
-    (id) => engine.issueToken(id),
-    rng
+    rng,
+    engine.emergence
   );
 
   if (hit.evidence) {
@@ -42,7 +44,7 @@ export function observePresence(engine: CivilizationEngine): Glimpse {
       new Set(seamState.shown)
     );
     if (picked && rng() < 0.22) {
-      seam = picked.ghost;
+      seam = normalizeGhost(picked.ghost);
       seamState = {
         ...seamState,
         shown: [...seamState.shown, picked.id],
@@ -72,3 +74,31 @@ export function observePresence(engine: CivilizationEngine): Glimpse {
 
 /** @deprecated */
 export const observeWonder = observePresence;
+
+const KIND_MEDIUM: Partial<Record<EvidenceKind, ArtifactMedium>> = {
+  ticket: "ticket",
+  photograph: "photo",
+  weather: "weather",
+  poster: "poster",
+  monument: "monument",
+  recording: "transcript",
+  passport: "passport",
+  receipt: "receipt",
+  drawing: "drawing",
+};
+
+function normalizeGhost(ghost: {
+  id: string;
+  kind: EvidenceKind;
+  lines: string[];
+}): Evidence {
+  const medium = KIND_MEDIUM[ghost.kind] ?? "monument";
+  return {
+    id: ghost.id,
+    kind: ghost.kind,
+    medium,
+    lines: ghost.lines,
+    fields: linesToFields(medium, ghost.lines),
+    artifactRefs: [],
+  };
+}

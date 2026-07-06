@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Disclaimer } from "./Disclaimer";
 import { WORLD_STORAGE_KEY } from "@/types/world";
-import { clearCivilizationState, clearSeamState, clearWitnessed } from "@/lib/universe/engine";
+import { clearCivilizationState, clearEmergenceState, clearSeamState, clearWitnessed } from "@/lib/universe/engine";
 import { clearMemory } from "@/lib/explorer-memory";
 
 const EXAMPLE =
@@ -61,6 +61,7 @@ export function LandingPortal() {
 
       clearMemory();
       clearCivilizationState();
+      clearEmergenceState();
       clearWitnessed();
       clearSeamState();
       sessionStorage.setItem(

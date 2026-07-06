@@ -24,6 +24,7 @@ export interface CivilizationRuntime {
   processes: CivilizationProcesses;
   symptoms: SurfaceSymptom[];
   focusId: string | null;
+  focusArtifactId: string | null;
   stumbled: string[];
 }
 

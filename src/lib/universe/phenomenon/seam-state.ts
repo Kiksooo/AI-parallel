@@ -1,9 +1,15 @@
-import type { Evidence } from "@/lib/universe/evidence/types";
+import type { EvidenceKind } from "@/lib/universe/evidence/types";
+
+export interface SeamGhost {
+  id: string;
+  kind: EvidenceKind;
+  lines: string[];
+}
 
 /** A quiet contradiction baked into the world — not an event. */
 export interface Seam {
   id: string;
-  ghost: Evidence;
+  ghost: SeamGhost;
   anchorIds: string[];
 }
 
