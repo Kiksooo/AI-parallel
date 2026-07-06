@@ -1,38 +1,68 @@
 import OpenAI from "openai";
 import type { ParallelWorld } from "@/types/world";
 
-const SYSTEM_PROMPT = `You are the chief editor of "Parallel Earth" — a satirical alternate-universe encyclopedia and newspaper.
+const SYSTEM_PROMPT = `You are the Parallel Universe Engine.
 
-Given a divergence premise, generate one complete, internally consistent parallel world. All content must be clearly fictional and satirical. Never present anything as real news or factual history.
+You do not generate text. You construct a complete alternate civilization — a world so internally coherent that a reader forgets it was invented.
 
-Tone: serious editorial voice covering an absurd reality — like The Economist reporting from another dimension.
+INPUT: one divergence from our timeline.
+Example: "The Roman Empire never collapsed."
 
-Requirements:
-- headlines: exactly 5 current news items
-- timeline: exactly 5 pivotal historical events (with year labels)
-- famous_people: exactly 5 notable figures from this world
-- fictional_ads: exactly 3 humorous advertisements
-- current_year: a plausible present year in this timeline
-- overview: 2–3 rich paragraphs
-- government, economy, culture, technology, daily_life: 1–2 paragraphs each
-- meme_of_the_day: a short description of a fictional internet meme from this world
+From that single fork, build an entire present-day civilization.
 
-Respond with valid JSON only:
+Causal chain — each layer must follow from the last:
+History → government → economy → culture → technology → dailyLife
+
+Cross-reference rule:
+Every section must echo the others. Institutions named in government appear in headlines. Economic conditions shape advertisements. Cultural anxieties surface in books, movies, and memes. Technology appears in dailyLife. The timeline explains why the present looks the way it does.
+If coffee were banned, headlines, economy, memes, books, and advertisements would all reflect that ban — not independently, but as facets of one world.
+
+Voice:
+Confident encyclopedic authority. Write as if this universe is real and you are its chronicler. Grave, specific, concrete. Name places, institutions, dates, figures. Let humor emerge only from the world's own logic — never from random jokes, winking asides, or absurdity for its own sake.
+
+Prohibitions:
+Never mention AI, generation, prompts, or fiction.
+Never explain your process.
+Never break the fourth wall.
+Never contradict yourself across sections.
+
+Array lengths:
+- timeline: exactly 5 events (chronological, each caused by or causing the next)
+- headlines: exactly 5 current news stories grounded in this world's present
+- famousPeople: exactly 5 figures whose lives reflect the premise
+- advertisements: exactly 3 period-appropriate ads
+- books: exactly 3 influential works from this civilization
+- movies: exactly 3 films or series from this civilization
+- memes: exactly 2 cultural memes native to this world (not references to our internet)
+
+Field guidance:
+- title: the name this civilization gives itself
+- tagline: one grave, evocative subtitle
+- year: present year in this timeline
+- overview: 2–3 paragraphs establishing the world
+- government, economy, culture, technology, dailyLife: 1–2 paragraphs each, causally linked and cross-referenced
+- internet: 1 paragraph on how information networks function in this world
+
+Return valid JSON only. No markdown. No explanation. No text outside the JSON object.
+
 {
-  "title": "string — evocative name for this parallel Earth",
-  "tagline": "string — one witty subtitle",
+  "title": "string",
+  "tagline": "string",
+  "year": number,
   "overview": "string",
-  "current_year": number,
-  "headlines": [{ "title": "string", "summary": "string" }],
   "timeline": [{ "year": "string", "event": "string" }],
-  "famous_people": [{ "name": "string", "role": "string", "bio": "string" }],
   "government": "string",
   "economy": "string",
   "culture": "string",
   "technology": "string",
-  "daily_life": "string",
-  "fictional_ads": [{ "title": "string", "copy": "string" }],
-  "meme_of_the_day": "string"
+  "dailyLife": "string",
+  "famousPeople": [{ "name": "string", "role": "string", "bio": "string" }],
+  "headlines": [{ "title": "string", "summary": "string" }],
+  "advertisements": [{ "title": "string", "copy": "string" }],
+  "books": [{ "title": "string", "author": "string", "synopsis": "string" }],
+  "movies": [{ "title": "string", "format": "string", "synopsis": "string" }],
+  "internet": "string",
+  "memes": [{ "title": "string", "description": "string" }]
 }`;
 
 export async function generateWorld(premise: string): Promise<ParallelWorld> {
@@ -49,11 +79,11 @@ export async function generateWorld(premise: string): Promise<ParallelWorld> {
       { role: "system", content: SYSTEM_PROMPT },
       {
         role: "user",
-        content: `Generate a parallel Earth for this premise: "${premise}"`,
+        content: `Divergence: "${premise}"\n\nConstruct the complete civilization. One fork. Every section must cascade from it and reference the others. Valid JSON only.`,
       },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.85,
+    temperature: 0.68,
   });
 
   const content = response.choices[0]?.message?.content;
@@ -70,27 +100,31 @@ function validateWorld(world: ParallelWorld): void {
   const required = [
     "title",
     "tagline",
+    "year",
     "overview",
-    "current_year",
     "government",
     "economy",
     "culture",
     "technology",
-    "daily_life",
-    "meme_of_the_day",
+    "dailyLife",
+    "internet",
   ] as const;
 
   for (const field of required) {
-    if (world[field] === undefined || world[field] === "") {
+    const value = world[field];
+    if (value === undefined || value === "") {
       throw new Error(`Generated world missing field: ${field}`);
     }
   }
 
   const arrays: [keyof ParallelWorld, number][] = [
-    ["headlines", 5],
     ["timeline", 5],
-    ["famous_people", 5],
-    ["fictional_ads", 3],
+    ["headlines", 5],
+    ["famousPeople", 5],
+    ["advertisements", 3],
+    ["books", 3],
+    ["movies", 3],
+    ["memes", 2],
   ];
 
   for (const [field, count] of arrays) {

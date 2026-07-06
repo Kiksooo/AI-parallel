@@ -14,26 +14,46 @@ export interface FamousPerson {
   bio: string;
 }
 
-export interface FictionalAdvertisement {
+export interface Advertisement {
   title: string;
   copy: string;
+}
+
+export interface Book {
+  title: string;
+  author: string;
+  synopsis: string;
+}
+
+export interface Movie {
+  title: string;
+  format: string;
+  synopsis: string;
+}
+
+export interface Meme {
+  title: string;
+  description: string;
 }
 
 export interface ParallelWorld {
   title: string;
   tagline: string;
+  year: number;
   overview: string;
-  current_year: number;
-  headlines: Headline[];
   timeline: TimelineEvent[];
-  famous_people: FamousPerson[];
   government: string;
   economy: string;
   culture: string;
   technology: string;
-  daily_life: string;
-  fictional_ads: FictionalAdvertisement[];
-  meme_of_the_day: string;
+  dailyLife: string;
+  famousPeople: FamousPerson[];
+  headlines: Headline[];
+  advertisements: Advertisement[];
+  books: Book[];
+  movies: Movie[];
+  internet: string;
+  memes: Meme[];
 }
 
 export interface WorldPreview extends ParallelWorld {

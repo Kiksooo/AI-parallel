@@ -5,11 +5,7 @@ import type { WorldPreview } from "@/types/world";
 import { Disclaimer } from "./Disclaimer";
 import { CoverIllustration } from "./world/CoverIllustration";
 import { SectionReveal } from "./world/SectionReveal";
-import {
-  deriveBooks,
-  deriveMediaFeatures,
-  overviewLead,
-} from "@/lib/derive-editorial";
+import { overviewLead } from "@/lib/derive-editorial";
 
 function SectionHeading({
   icon,
@@ -45,10 +41,11 @@ function Prose({ children }: { children: string }) {
 }
 
 export function WorldDisplay({ world }: { world: WorldPreview }) {
-  const media = deriveMediaFeatures(world);
-  const books = deriveBooks(world);
   const leadOverview = overviewLead(world.overview);
-  const culturePull = world.culture.split(/[.!?]/).find((s) => s.trim().length > 40)?.trim();
+  const culturePull = world.culture
+    .split(/[.!?]/)
+    .find((s) => s.trim().length > 40)
+    ?.trim();
 
   const editionDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -59,7 +56,6 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
 
   return (
     <div className="world-edition min-h-screen bg-paper text-ink">
-      {/* Masthead */}
       <header className="sticky top-0 z-50 border-b border-border/80 bg-paper/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 md:px-8">
           <Link
@@ -72,14 +68,13 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
             Parallel Earth Chronicle
           </p>
           <p className="font-sans text-[10px] tracking-[0.2em] text-muted tabular-nums uppercase">
-            {world.current_year}
+            {world.year}
           </p>
         </div>
       </header>
 
-      {/* Hero */}
       <section className="hero-enter">
-        <CoverIllustration title={world.title} year={world.current_year} />
+        <CoverIllustration title={world.title} year={world.year} />
 
         <div className="mx-auto max-w-6xl px-5 md:px-8">
           <div className="hero-copy -mt-2 border-b border-ink pb-12 pt-10 md:-mt-4 md:pb-16 md:pt-14">
@@ -100,7 +95,6 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
       </section>
 
       <main className="mx-auto max-w-6xl px-5 pb-24 md:px-8">
-        {/* Headlines */}
         <SectionReveal className="py-16 md:py-24">
           <SectionHeading
             icon="📰"
@@ -140,7 +134,6 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
           </div>
         </SectionReveal>
 
-        {/* Timeline */}
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading
             icon="📜"
@@ -164,19 +157,16 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
           </div>
         </SectionReveal>
 
-        {/* Government */}
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading icon="🏛" label="Government" />
           <Prose>{world.government}</Prose>
         </SectionReveal>
 
-        {/* Economy */}
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading icon="💰" label="Economy" />
           <Prose>{world.economy}</Prose>
         </SectionReveal>
 
-        {/* Culture */}
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading icon="🎭" label="Culture" />
           {culturePull && (
@@ -187,7 +177,16 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
           <Prose>{world.culture}</Prose>
         </SectionReveal>
 
-        {/* Famous People */}
+        <SectionReveal className="py-16 md:py-24" delay={80}>
+          <SectionHeading icon="⚙️" label="Technology" />
+          <Prose>{world.technology}</Prose>
+        </SectionReveal>
+
+        <SectionReveal className="py-16 md:py-24" delay={80}>
+          <SectionHeading icon="🌅" label="Daily Life" />
+          <Prose>{world.dailyLife}</Prose>
+        </SectionReveal>
+
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading
             icon="👤"
@@ -195,7 +194,7 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
             dek="The voices that define this parallel century."
           />
           <div className="space-y-16 md:space-y-24">
-            {world.famous_people.map((person, i) => (
+            {world.famousPeople.map((person, i) => (
               <article
                 key={i}
                 className={`profile-row grid gap-6 md:grid-cols-12 md:gap-10 ${
@@ -227,15 +226,14 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
           </div>
         </SectionReveal>
 
-        {/* Movies & TV */}
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading
             icon="📺"
             label="Movies &amp; TV"
-            dek="What this world is watching — drawn from the cultural record."
+            dek="Cinema and broadcast from this timeline."
           />
           <div className="space-y-14">
-            {media.map((item, i) => (
+            {world.movies.map((item, i) => (
               <article
                 key={i}
                 className="media-row grid items-center gap-8 md:grid-cols-12 md:gap-12"
@@ -254,13 +252,13 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
                 </div>
                 <div className="md:col-span-7">
                   <p className="font-sans text-[10px] tracking-[0.35em] text-muted uppercase">
-                    {item.type}
+                    {item.format}
                   </p>
                   <h3 className="mt-2 font-serif text-2xl font-bold leading-tight text-ink md:text-4xl">
                     {item.title}
                   </h3>
                   <p className="mt-4 font-body text-base leading-relaxed text-muted md:text-lg">
-                    {item.summary}
+                    {item.synopsis}
                   </p>
                 </div>
               </article>
@@ -268,7 +266,6 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
           </div>
         </SectionReveal>
 
-        {/* Books */}
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading
             icon="📚"
@@ -276,7 +273,7 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
             dek="Essential reading from this timeline."
           />
           <div className="divide-y divide-border">
-            {books.map((book, i) => (
+            {world.books.map((book, i) => (
               <article
                 key={i}
                 className="book-row grid gap-6 py-10 md:grid-cols-[6px_1fr] md:gap-10"
@@ -289,7 +286,7 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
                 />
                 <div>
                   <p className="font-sans text-[10px] tracking-[0.35em] text-muted uppercase">
-                    Volume {i + 1}
+                    {book.author}
                   </p>
                   <h3 className="mt-2 font-serif text-2xl font-bold text-ink md:text-3xl">
                     {book.title}
@@ -303,15 +300,19 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
           </div>
         </SectionReveal>
 
-        {/* Advertisements */}
+        <SectionReveal className="py-16 md:py-24" delay={80}>
+          <SectionHeading icon="🌐" label="The Internet" />
+          <Prose>{world.internet}</Prose>
+        </SectionReveal>
+
         <SectionReveal className="py-16 md:py-24" delay={80}>
           <SectionHeading
             icon="📢"
             label="Advertisements"
-            dek="Classified notices from another economy."
+            dek="Notices from another economy."
           />
           <div className="classifieds-grid grid gap-8 md:grid-cols-3">
-            {world.fictional_ads.map((ad, i) => (
+            {world.advertisements.map((ad, i) => (
               <article key={i} className="classified-item text-center">
                 <p className="font-sans text-[9px] tracking-[0.4em] text-muted uppercase">
                   Fictional Ad · {i + 1}
@@ -327,16 +328,22 @@ export function WorldDisplay({ world }: { world: WorldPreview }) {
           </div>
         </SectionReveal>
 
-        {/* Meme */}
         <SectionReveal className="py-16 md:py-24" delay={80}>
-          <SectionHeading icon="😂" label="Meme of the Day" />
-          <div className="meme-stage mx-auto max-w-3xl py-12 text-center md:py-20">
-            <p className="font-serif text-2xl leading-relaxed text-ink md:text-4xl">
-              {world.meme_of_the_day}
-            </p>
-            <p className="mt-8 font-sans text-[10px] tracking-[0.35em] text-muted uppercase">
-              Circulating on the parallel web
-            </p>
+          <SectionHeading icon="💬" label="Memes" />
+          <div className="space-y-12">
+            {world.memes.map((meme, i) => (
+              <div
+                key={i}
+                className="meme-stage mx-auto max-w-3xl py-10 text-center md:py-14"
+              >
+                <p className="font-sans text-[10px] tracking-[0.35em] text-muted uppercase">
+                  {meme.title}
+                </p>
+                <p className="mt-4 font-serif text-xl leading-relaxed text-ink md:text-3xl">
+                  {meme.description}
+                </p>
+              </div>
+            ))}
           </div>
         </SectionReveal>
       </main>
