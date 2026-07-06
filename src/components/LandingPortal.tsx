@@ -4,17 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Disclaimer } from "./Disclaimer";
 import { WORLD_STORAGE_KEY } from "@/types/world";
+import { clearCivilizationState, clearSeamState, clearWitnessed } from "@/lib/universe/engine";
+import { clearMemory } from "@/lib/explorer-memory";
 
 const EXAMPLE =
   "World where the Roman Empire never collapsed";
-
-const LOADING_PHASES = [
-  "Calibrating dimensional coordinates…",
-  "Scanning alternate timelines…",
-  "Composing the morning edition…",
-  "Indexing notable figures…",
-  "Finalizing the dossier…",
-];
 
 function Stars() {
   const stars = Array.from({ length: 40 }, (_, i) => ({
@@ -47,7 +41,6 @@ function Stars() {
 export function LandingPortal() {
   const [premise, setPremise] = useState("");
   const [loading, setLoading] = useState(false);
-  const [phase, setPhase] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -55,11 +48,6 @@ export function LandingPortal() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    setPhase(0);
-
-    const phaseInterval = setInterval(() => {
-      setPhase((p) => (p < LOADING_PHASES.length - 1 ? p + 1 : p));
-    }, 2800);
 
     try {
       const res = await fetch("/api/generate", {
@@ -69,16 +57,18 @@ export function LandingPortal() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Portal failed to open");
+      if (!res.ok) throw new Error(data.error || "Could not reach that universe");
 
-      clearInterval(phaseInterval);
+      clearMemory();
+      clearCivilizationState();
+      clearWitnessed();
+      clearSeamState();
       sessionStorage.setItem(
         WORLD_STORAGE_KEY,
         JSON.stringify({ premise: data.premise, ...data.world })
       );
       router.push("/world/preview");
     } catch (err) {
-      clearInterval(phaseInterval);
       setError(err instanceof Error ? err.message : "Something went wrong");
       setLoading(false);
     }
@@ -94,11 +84,11 @@ export function LandingPortal() {
             <div className="animate-portal-pulse absolute inset-4 rounded-full bg-portal/10" />
           </div>
           <p className="animate-pulse-subtle font-serif text-xl italic text-portal/90 md:text-2xl">
-            {LOADING_PHASES[phase]}
+            A civilization continues without you.
           </p>
           <div className="loading-shimmer mt-8 h-px w-48 md:w-64" />
           <p className="mt-6 max-w-sm text-xs tracking-widest text-white/30 uppercase">
-            Opening portal to parallel Earth
+            Interrupting an ongoing existence
           </p>
         </div>
       </div>
@@ -112,7 +102,7 @@ export function LandingPortal() {
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-16">
         <div className="animate-fade-up mb-4 text-center">
           <p className="text-xs tracking-[0.4em] text-portal/70 uppercase">
-            Dimensional Archive No. ∞
+            Infinitely many universes
           </p>
         </div>
 
@@ -127,8 +117,7 @@ export function LandingPortal() {
           className="animate-fade-up mt-4 max-w-lg text-center font-serif text-lg italic text-white/50 md:text-xl"
           style={{ animationDelay: "0.2s" }}
         >
-          Every divergence has a world. Step through the portal and read its
-          morning edition.
+          A browser for living universes. Traces remain whether anyone looks or not.
         </p>
 
         <form
@@ -140,7 +129,7 @@ export function LandingPortal() {
             htmlFor="premise"
             className="mb-3 block text-center text-xs tracking-[0.3em] text-white/40 uppercase"
           >
-            State your divergence
+            Name a divergence
           </label>
           <textarea
             id="premise"
@@ -158,7 +147,7 @@ export function LandingPortal() {
               disabled={premise.trim().length < 10}
               className="portal-ring group relative overflow-hidden border border-portal/60 bg-portal/10 px-10 py-3.5 font-serif text-sm font-semibold tracking-[0.25em] text-portal uppercase transition-all hover:bg-portal/20 disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <span className="relative z-10">Open Portal</span>
+              <span className="relative z-10">Enter</span>
             </button>
           </div>
 

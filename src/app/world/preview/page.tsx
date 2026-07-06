@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { WorldDisplay } from "@/components/WorldDisplay";
+import { UniverseShell } from "@/components/discovery/UniverseShell";
 import { WORLD_STORAGE_KEY, type WorldPreview } from "@/types/world";
 
-export default function PreviewPage() {
+function PreviewContent() {
   const [world, setWorld] = useState<WorldPreview | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -55,5 +55,19 @@ export default function PreviewPage() {
     );
   }
 
-  return <WorldDisplay world={world} />;
+  return <UniverseShell world={world} />;
+}
+
+export default function PreviewPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#f9f6f0]">
+          <div className="h-8 w-8 animate-spin-slow rounded-full border-2 border-ink border-t-transparent" />
+        </div>
+      }
+    >
+      <PreviewContent />
+    </Suspense>
+  );
 }

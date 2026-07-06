@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { APIError } from "openai";
 import { generateWorld } from "@/lib/openai";
 
 export async function POST(request: Request) {
@@ -24,6 +25,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ premise, world });
   } catch (error) {
     console.error("World generation error:", error);
+    if (error instanceof APIError) {
+      return NextResponse.json(
+        {
+          status: error.status,
+          code: error.code,
+          type: error.type,
+          message: error.message,
+        },
+        { status: error.status ?? 500 }
+      );
+    }
     const message =
       error instanceof Error ? error.message : "Failed to generate world";
     return NextResponse.json({ error: message }, { status: 500 });

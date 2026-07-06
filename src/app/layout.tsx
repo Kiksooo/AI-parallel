@@ -26,9 +26,9 @@ const libreBaskerville = Libre_Baskerville({
 });
 
 export const metadata: Metadata = {
-  title: "Parallel Earth — Alternate Universe Encyclopedia",
+  title: "Parallel Earth — Browser for Living Universes",
   description:
-    "Enter a premise and explore a fictional, AI-generated parallel universe.",
+    "Enter impossible worlds. Slow down. Something ancient is waiting.",
 };
 
 export default function RootLayout({

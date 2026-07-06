@@ -16,7 +16,7 @@ export function Disclaimer({
       role="note"
       aria-label="Fiction disclaimer"
     >
-      This is a fictional AI-generated parallel universe.
+      This is a fictional universe. You are an observer, not a participant.
     </div>
   );
 }
